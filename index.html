@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>География всего мира — интерактивная презентация</title>
+<style>
+  :root{
+    --ocean-deep:#04203a; --ocean:#0a4d7a; --ocean-bright:#1287c9; --aqua:#2dd4bf;
+    --land:#f2b84b; --land-dark:#c47a1a; --green:#2ecc71; --pink:#ff5f8f; --purple:#8b5cf6;
+    --paper:#fff8e7; --paper-dark:#ffe9b8; --ink:#102a3d; --ink-soft:#33566e;
+    --grid:rgba(45,212,191,.22);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{font-family:'Georgia','Times New Roman',serif; color:var(--ink); overflow:hidden; background:var(--ocean-deep);}
+
+  .map-bg{position:fixed; inset:0; z-index:0;
+    background:
+      radial-gradient(circle at 80% 15%, rgba(18,135,201,.55), transparent 55%),
+      radial-gradient(circle at 12% 85%, rgba(45,212,191,.35), transparent 50%),
+      radial-gradient(circle at 50% 50%, #0a4d7a 0%, #04203a 90%);}
+  .map-bg::before{content:""; position:absolute; inset:0;
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size:52px 52px;
+    mask-image:radial-gradient(circle at 50% 45%, #000 60%, transparent 100%);
+    -webkit-mask-image:radial-gradient(circle at 50% 45%, #000 60%, transparent 100%);}
+  .continents{position:fixed; inset:0; z-index:0; opacity:.28;
+    background-repeat:no-repeat; background-position:center;
+    background-size:min(1500px,140vw) auto;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 500'><g fill='%23f2b84b'><path d='M120 150 q40 -60 110 -50 q70 10 80 60 q10 50 -30 70 q-40 20 -90 10 q-60 -12 -70 -90z'/><path d='M300 300 q30 -40 70 -30 q30 8 30 45 q0 55 -40 80 q-40 25 -60 -10 q-20 -35 0 -85z'/><path d='M470 90 q60 -40 130 -20 q60 18 60 60 q0 40 -50 55 q-60 18 -120 0 q-50 -15 -45 -55 q4 -25 25 -40z'/><path d='M500 220 q50 -10 80 30 q30 40 10 90 q-20 50 -70 60 q-50 10 -70 -30 q-20 -40 0 -90 q20 -50 50 -60z'/><path d='M760 120 q70 -30 130 10 q50 35 30 90 q-20 55 -90 60 q-70 5 -100 -40 q-30 -45 0 -90 q10 -20 30 -30z'/><path d='M800 330 q40 -20 80 5 q35 25 15 65 q-20 40 -70 35 q-45 -5 -55 -45 q-10 -40 30 -60z'/></g></svg>");
+    filter:drop-shadow(0 0 40px rgba(242,184,75,.3));}
+  .compass{position:fixed; right:30px; top:26px; z-index:1; width:120px; height:120px; opacity:.7; pointer-events:none; animation:spin 60s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .globe-deco{position:fixed; left:-90px; bottom:-90px; width:300px; height:300px; border-radius:50%; z-index:0;
+    background:radial-gradient(circle at 35% 30%, #1287c9, #0a4d7a 55%, #04203a);
+    box-shadow:0 0 80px rgba(18,135,201,.45); opacity:.35; pointer-events:none;}
+
+  .deck{position:relative; z-index:2; width:100%; height:100%;}
+  .slide{position:absolute; inset:0; display:none; padding:54px 68px 104px; flex-direction:column;
+    opacity:0; transform:translateY(22px); transition:opacity .4s ease, transform .4s ease; overflow-y:auto;}
+  .slide::before{content:""; position:absolute; inset:22px 28px;
+    background:linear-gradient(150deg, var(--paper) 0%, var(--paper-dark) 100%);
+    border-radius:18px; border:2px solid var(--land-dark);
+    box-shadow:0 24px 60px rgba(0,0,0,.6), inset 0 0 0 6px rgba(255,255,255,.5), inset 0 0 0 9px rgba(196,122,26,.25);
+    z-index:-1;}
+  .slide.active{display:flex; opacity:1; transform:translateY(0);}
+
+  .slide h1{font-size:2.7em; line-height:1.1; color:var(--ocean); margin-bottom:16px; letter-spacing:.5px; text-shadow:2px 2px 0 rgba(242,184,75,.35);}
+  .slide h2{font-size:1.95em; color:var(--ocean); margin-bottom:16px; position:relative; padding-bottom:12px;}
+  .slide h2::after{content:""; position:absolute; left:0; bottom:0; width:110px; height:5px;
+    background:repeating-linear-gradient(90deg, var(--pink) 0 14px, var(--land) 14px 28px, transparent 28px 38px); border-radius:3px;}
+  .slide h3{font-size:1.15em; color:var(--green); margin:14px 0 8px;}
+  .slide p,.slide li{font-size:1.08em; line-height:1.55; color:var(--ink);}
+  .slide ul{margin-left:24px; margin-bottom:12px;}
+  .slide li{margin-bottom:7px;}
+  .muted{color:var(--ink-soft); font-size:.95em;}
+
+  .tag{display:inline-block; align-self:flex-start; background:linear-gradient(135deg,var(--pink),var(--purple));
+    color:#fff; padding:6px 16px; border-radius:4px; font-size:.76em; margin-bottom:18px; letter-spacing:2px;
+    text-transform:uppercase; font-family:Arial,sans-serif; transform:rotate(-1.5deg); box-shadow:3px 3px 0 rgba(0,0,0,.18);}
+
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-top:8px;}
+  .grid3{display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-top:8px;}
+  .card{background:rgba(255,255,255,.65); border:2px solid rgba(196,122,26,.4); border-radius:12px;
+    padding:16px 18px; position:relative; box-shadow:0 6px 16px rgba(16,42,61,.1); transition:.25s;}
+  .card:hover{transform:translateY(-3px); box-shadow:0 12px 24px rgba(16,42,61,.18); border-color:var(--land);}
+  .card::before{content:""; position:absolute; left:0; top:14px; bottom:14px; width:5px; background:linear-gradient(var(--pink),var(--land)); border-radius:0 4px 4px 0;}
+  .card h4{color:var(--ocean); font-size:1.02em; margin-bottom:8px; font-family:Arial,sans-serif; letter-spacing:.3px;}
+  .card p,.card li{font-size:.96em;}
+
+  .quote{border-left:5px solid var(--aqua); padding:12px 20px; margin:14px 0; background:linear-gradient(90deg, rgba(45,212,191,.18), transparent); border-radius:0 12px 12px 0; font-style:italic; color:var(--ink-soft);}
+
+  .timeline{display:flex; flex-direction:column; gap:9px; margin-top:8px;}
+  .tl-item{display:flex; gap:16px; align-items:flex-start; background:rgba(255,255,255,.55); border:1.5px solid rgba(196,122,26,.35); border-radius:10px; padding:10px 16px; position:relative; transition:.2s;}
+  .tl-item:hover{background:rgba(255,255,255,.8); transform:translateX(4px);}
+  .tl-item::before{content:""; position:absolute; left:-10px; top:50%; width:14px; height:14px; background:var(--pink); border:2px solid var(--paper); border-radius:50%; transform:translateY(-50%); box-shadow:0 0 0 3px rgba(255,95,143,.3);}
+  .tl-year{color:var(--land-dark); font-weight:800; min-width:150px; font-size:.95em; font-family:Arial,sans-serif;}
+  .tl-text{font-size:.96em;}
+
+  .chips{display:flex; flex-wrap:wrap; gap:10px; margin-top:12px;}
+  .chip{background:linear-gradient(135deg, rgba(18,135,201,.15), rgba(45,212,191,.15)); color:var(--ocean); border:1.5px dashed var(--ocean-bright); padding:7px 15px; border-radius:999px; font-size:.9em; font-family:Arial,sans-serif; font-weight:600;}
+
+  .earth{width:200px; height:200px; border-radius:50%; margin:10px auto;
+    background:radial-gradient(circle at 30% 28%, #5eead4 0%, #1287c9 38%, #0a4d7a 72%, #04203a 100%);
+    box-shadow:0 0 0 7px rgba(255,248,231,.6), 0 0 0 10px var(--land-dark), 0 20px 50px rgba(0,0,0,.4), 0 0 60px rgba(45,212,191,.5);
+    position:relative; overflow:hidden; animation:float 6s ease-in-out infinite;}
+  @keyframes float{0%,100%{transform:translateY(0);}50%{transform:translateY(-8px);}}
+  .earth::before{content:""; position:absolute; inset:0; border-radius:50%;
+    background: repeating-linear-gradient(0deg, transparent 0 22px, rgba(255,248,231,.22) 22px 23px), repeating-linear-gradient(90deg, transparent 0 22px, rgba(255,248,231,.22) 22px 23px);
+    mask-image:radial-gradient(circle,#000 72%,transparent 100%); -webkit-mask-image:radial-gradient(circle,#000 72%,transparent 100%);}
+  .earth::after{content:""; position:absolute; inset:0; border-radius:50%;
+    background: radial-gradient(ellipse 32% 20% at 38% 35%, #2ecc71 60%, transparent 62%), radial-gradient(ellipse 24% 32% at 62% 55%, #2ecc71 60%, transparent 62%), radial-gradient(ellipse 18% 14% at 30% 68%, #2ecc71 60%, transparent 62%), radial-gradient(ellipse 20% 12% at 72% 30%, #2ecc71 60%, transparent 62%);
+    opacity:.95;}
+
+  .world-map{position:relative; width:100%; max-width:680px; margin:10px auto; aspect-ratio:2/1; border-radius:14px; overflow:hidden;
+    background:linear-gradient(160deg,#1287c9,#0a4d7a); border:3px solid var(--land-dark);
+    box-shadow:inset 0 0 40px rgba(4,32,58,.6), 0 10px 30px rgba(0,0,0,.3);}
+  .world-map::before{content:""; position:absolute; inset:0; background-image: linear-gradient(rgba(255,248,231,.12) 1px, transparent 1px), linear-gradient(90deg, rgba(255,248,231,.12) 1px, transparent 1px); background-size:40px 40px;}
+  .continent-svg{position:absolute; inset:0; width:100%; height:100%;}
+  .continent-svg path{fill:var(--land); stroke:var(--land-dark); stroke-width:1.5; transition:.3s; cursor:pointer;}
+  .continent-svg path:hover{fill:#ffd97a; filter:drop-shadow(0 0 8px rgba(255,217,122,.9));}
+  .map-pin{position:absolute; width:26px; height:26px; border-radius:50%; background:var(--pink); border:3px solid #fff; cursor:pointer; transform:translate(-50%,-50%); animation:pulse 2s infinite; transition:.2s; z-index:3;}
+  .map-pin:hover{transform:translate(-50%,-50%) scale(1.25); background:var(--aqua);}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,95,143,.7);}70%{box-shadow:0 0 0 14px rgba(255,95,143,0);}100%{box-shadow:0 0 0 0 rgba(255,95,143,0);}}
+  .map-tooltip{position:absolute; background:var(--paper); color:var(--ink); padding:10px 14px; border-radius:10px; border:2px solid var(--land-dark); font-size:.9em; font-family:Arial,sans-serif; max-width:240px; z-index:10; display:none; box-shadow:0 8px 20px rgba(0,0,0,.3); pointer-events:none;}
+  .map-tooltip.show{display:block;}
+  .map-tooltip strong{color:var(--ocean); display:block; margin-bottom:4px;}
+
+  .flip-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-top:12px;}
+  .flip{perspective:1000px; height:150px; cursor:pointer;}
+  .flip-inner{position:relative; width:100%; height:100%; transition:transform .6s; transform-style:preserve-3d;}
+  .flip.flipped .flip-inner{transform:rotateY(180deg);}
+  .flip-front,.flip-back{position:absolute; inset:0; backface-visibility:hidden; border-radius:12px; padding:14px; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; border:2px solid var(--land-dark); box-shadow:0 6px 16px rgba(0,0,0,.2);}
+  .flip-front{background:linear-gradient(135deg,var(--ocean-bright),var(--ocean)); color:#fff;}
+  .flip-front .ico{font-size:2em; margin-bottom:6px;}
+  .flip-front .name{font-size:1em; font-weight:700; font-family:Arial,sans-serif;}
+  .flip-back{background:linear-gradient(135deg,var(--land),#ffd97a); color:var(--ink); transform:rotateY(180deg); font-size:.85em; line-height:1.4;}
+
+  .sort-area{display:flex; gap:14px; margin-top:12px; flex-wrap:wrap;}
+  .sort-bank{flex:1; min-width:240px; background:rgba(255,255,255,.5); border:2px dashed var(--ocean-bright); border-radius:12px; padding:14px; min-height:120px;}
+  .sort-bank h4{color:var(--ocean); font-size:.95em; margin-bottom:10px; font-family:Arial,sans-serif;}
+  .sort-item{background:linear-gradient(135deg,var(--purple),var(--pink)); color:#fff; padding:8px 14px; border-radius:8px; margin:6px 0; cursor:grab; font-size:.92em; font-family:Arial,sans-serif; font-weight:600; transition:.2s; user-select:none; box-shadow:0 3px 8px rgba(0,0,0,.15);}
+  .sort-item:hover{transform:scale(1.04);}
+  .sort-item.dragging{opacity:.5;}
+  .sort-target{flex:1; min-width:240px; display:flex; flex-direction:column; gap:10px;}
+  .sort-bin{background:rgba(255,255,255,.4); border:2px solid var(--land-dark); border-radius:12px; padding:12px; min-height:80px; transition:.2s;}
+  .sort-bin.over{background:rgba(242,184,75,.25); border-color:var(--pink);}
+  .sort-bin h5{color:var(--land-dark); font-size:.9em; margin-bottom:8px; font-family:Arial,sans-serif;}
+  .sort-bin .sort-item{background:linear-gradient(135deg,var(--green),var(--aqua));}
+
+  .quiz{background:rgba(255,255,255,.55); border:2px solid rgba(196,122,26,.4); border-radius:12px; padding:16px 18px; margin-top:12px; position:relative; transition:.2s;}
+  .quiz::before{content:""; position:absolute; left:0; top:14px; bottom:14px; width:5px; background:linear-gradient(var(--pink),var(--land)); border-radius:0 4px 4px 0;}
+  .quiz .q{font-size:1.08em; margin-bottom:12px; color:var(--ink); font-weight:700;}
+  .quiz button{display:block; width:100%; text-align:left; margin:7px 0; padding:11px 15px; background:rgba(18,135,201,.08); border:1.5px solid rgba(18,135,201,.3); color:var(--ink); border-radius:9px; font-size:1em; cursor:pointer; transition:.2s; font-family:inherit;}
+  .quiz button:hover{background:rgba(18,135,201,.2); border-color:var(--ocean-bright); transform:translateX(4px);}
+  .quiz button.correct{background:linear-gradient(135deg,rgba(46,204,113,.3),rgba(45,212,191,.3)); border-color:var(--green); color:#14532d; font-weight:700;}
+  .quiz button.wrong{background:linear-gradient(135deg,rgba(255,95,143,.25),rgba(196,122,26,.25)); border-color:var(--pink); color:#7a1c3a;}
+  .quiz .feedback{margin-top:8px; font-size:.98em; min-height:1.2em; font-family:Arial,sans-serif; font-weight:600;}
+
+  .score-box{position:sticky; top:0; align-self:flex-end; background:linear-gradient(135deg,var(--land),#ffd97a); color:var(--ink); padding:8px 18px; border-radius:999px; font-family:Arial,sans-serif; font-weight:800; font-size:1em; box-shadow:0 4px 14px rgba(0,0,0,.2); margin-bottom:8px; z-index:5;}
+
+  .progress{position:fixed; bottom:0; left:0; height:6px; background:linear-gradient(90deg,var(--pink),var(--land),var(--aqua)); transition:width .3s; z-index:20; box-shadow:0 0 14px rgba(255,95,143,.7);}
+  .nav{position:fixed; bottom:22px; right:30px; display:flex; gap:10px; z-index:20; align-items:center;}
+  .nav button{width:50px; height:50px; border-radius:50%; background:var(--paper); color:var(--ocean); border:3px solid var(--land-dark); font-size:1.4em; cursor:pointer; transition:.2s; box-shadow:0 6px 16px rgba(0,0,0,.4); font-family:Georgia,serif; font-weight:700;}
+  .nav button:hover{background:var(--pink); color:#fff; border-color:var(--pink); transform:scale(1.08);}
+  .counter{position:fixed; bottom:30px; left:32px; z-index:20; color:var(--paper); font-size:.95em; background:linear-gradient(135deg,rgba(255,95,143,.85),rgba(139,92,246,.85)); padding:7px 16px; border-radius:999px; border:1px solid rgba(255,248,231,.4); font-family:Arial,sans-serif; letter-spacing:1px; font-weight:700;}
+  .hint{position:fixed; top:22px; left:32px; color:rgba(255,248,231,.7); font-size:.85em; z-index:20; font-family:Arial,sans-serif; background:rgba(4,32,58,.5); padding:6px 14px; border-radius:999px;}
+
+  @media (max-width:900px){
+    .flip-grid{grid-template-columns:repeat(2,1fr);}
+    .slide{padding:34px 24px 116px;}
+    .slide::before{inset:12px 14px;}
+    .grid2,.grid3{grid-template-columns:1fr;}
+    .slide h1{font-size:1.9em;} .slide h2{font-size:1.5em;}
+    .tl-year{min-width:92px; font-size:.86em;}
+    .compass{width:70px; height:70px; right:16px; top:16px;}
+    .sort-area{flex-direction:column;}
+  }
+</style>
+</head>
+<body>
+
+<div class="map-bg"></div>
+<div class="continents"></div>
+<div class="globe-deco"></div>
+<svg class="compass" viewBox="0 0 100 100" fill="none">
+  <circle cx="50" cy="50" r="46" stroke="#f2b84b" stroke-width="1.5"/>
+  <circle cx="50" cy="50" r="38" stroke="#2dd4bf" stroke-width=".8" stroke-dasharray="2 4"/>
+  <g stroke="#f2b84b" stroke-width="1">
+    <line x1="50" y1="6" x2="50" y2="94"/><line x1="6" y1="50" x2="94" y2="50"/>
+    <line x1="19" y1="19" x2="81" y2="81"/><line x1="81" y1="19" x2="19" y2="81"/>
+  </g>
+  <polygon points="50,10 56,44 50,50 44,44" fill="#ff5f8f"/>
+  <polygon points="50,90 56,56 50,50 44,56" fill="#f2b84b"/>
+  <text x="50" y="4" text-anchor="middle" font-size="7" fill="#f2b84b" font-family="Arial">N</text>
+</svg>
+
+<div class="deck" id="deck">
+
+  <section class="slide active">
+    <span class="tag">Урок географии · 7–8 класс</span>
+    <div class="earth"></div>
+    <h1 style="text-align:center;">География всего мира</h1>
+    <p style="text-align:center; color:var(--ink-soft); font-size:1.15em;">Наука, которая изучает Землю: её природу, население и хозяйство</p>
+    <div class="chips" style="justify-content:center; margin-top:22px;">
+      <span class="chip">🌐 Землеописание</span><span class="chip">🗺️ Карты</span>
+      <span class="chip">🌋 Природа</span><span class="chip">👥 Люди</span>
+    </div>
+    <p class="muted" style="text-align:center; margin-top:24px;">Навигация: стрелки ← →, кнопки внизу или свайпы</p>
+  </section>
+
+  <section class="slide">
+    <span class="tag">Определение</span>
+    <h2>Что такое география?</h2>
+    <p><b>География</b> (от греч. γεωγραφία — «землеописание») — комплекс естественных и общественных наук, изучающих структуру, функционирование и эволюцию географической оболочки, взаимодействие и распределение в пространстве природных и природно-общественных геосистем.</p>
+    <div class="grid2" style="margin-top:16px;">
+      <div class="card"><h4>🔍 Что изучает?</h4>
+        <ul><li>поверхность Земли и её природные условия;</li><li>распределение природных объектов;</li><li>население и экономические ресурсы;</li><li>территориальное распространение явлений.</li></ul></div>
+      <div class="card"><h4>💡 Ключевая идея</h4>
+        <p>География — одна из <b>древнейших наук</b>. Её основы заложены ещё в Античности, а современный облик сформировался в XIX веке.</p></div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <span class="tag">🗺️ Интерактив · карта мира</span>
+    <h2>Нажмите на маркер</h2>
+    <p style="margin-bottom:6px;">Кликните по пульсирующей точке, чтобы узнать географический факт.</p>
+    <div class="world-map" id="worldMap">
+      <svg class="continent-svg" viewBox="0 0 1000 500">
+        <path d="M120 150 q40 -60 110 -50 q70 10 80 60 q10 50 -30 70 q-40 20 -90 10 q-60 -12 -70 -90z"/>
+        <path d="M300 300 q30 -40 70 -30 q30 8 30 45 q0 55 -40 80 q-40 25 -60 -10 q-20 -35 0 -85z"/>
+        <path d="M470 90 q60 -40 130 -20 q60 18 60 60 q0 40 -50 55 q-60 18 -120 0 q-50 -15 -45 -55 q4 -25 25 -40z"/>
+        <path d="M500 220 q50 -10 80 30 q30 40 10 90 q-20 50 -70 60 q-50 10 -70 -30 q-20 -40 0 -90 q20 -50 50 -60z"/>
+        <path d="M760 120 q70 -30 130 10 q50 35 30 90 q-20 55 -90 60 q-70 5 -100 -40 q-30 -45 0 -90 q10 -20 30 -30z"/>
+        <path d="M800 330 q40 -20 80 5 q35 25 15 65 q-20 40 -70 35 q-45 -5 -55 -45 q-10 -40 30 -60z"/>
+      </svg>
+      <div class="map-pin" style="left:22%; top:38%;" data-title="Европа" data-text="Здесь зародилась западная географическая традиция. В эпоху Возрождения работал Герхард Меркатор — создатель знаменитой картографической проекции."></div>
+      <div class="map-pin" style="left:48%; top:30%;" data-title="Китай" data-text="Уже в IX–VIII вв. до н. э. здесь составляли карты для строительства крепостей. В III в. до н. э. появились компас и прибор для измерения расстояний."></div>
+      <div class="map-pin" style="left:55%; top:58%;" data-title="Индия" data-text="Афанасий Никитин в XV веке достиг Индии и описал её природу. Древние книги «Веды» и «Махабхарата» содержат географические сведения."></div>
+      <div class="map-pin" style="left:82%; top:42%;" data-title="Тихий океан" data-text="Крупнейший океан Земли. Джеймс Кук совершил три кругосветных экспедиции, открыв юго-восточное побережье Австралии и Гавайи."></div>
+      <div class="map-pin" style="left:18%; top:72%;" data-title="Южная Америка" data-text="Александр Гумбольдт исследовал природу этого континента и заложил основы современной академической географии вместе с Карлом Риттером."></div>
+      <div class="map-pin" style="left:68%; top:78%;" data-title="Австралия" data-text="Открыта европейцами в XVII–XVIII вв. Джеймс Кук исследовал её юго-восточное побережье в 1770 году."></div>
+      <div class="map-tooltip" id="mapTooltip"></div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <span class="tag">Объект изучения</span>
+    <h2>Объект и предмет географии</h2>
+    <p><b>Объект изучения</b> — законы и закономерности размещения и взаимодействия компонентов географической среды и их сочетаний на разных уровнях.</p>
+    <p style="margin-top:10px;">Сложность объекта привела к <b>дифференциации</b> единой географии на систему наук:</p>
+    <div class="grid3" style="margin-top:12px;">
+      <div class="card"><h4>🌋 Физическая география</h4><p>Естественные науки о природе Земли.</p></div>
+      <div class="card"><h4>👥 Социально-экономическая</h4><p>Общественные науки о населении и хозяйстве.</p></div>
+      <div class="card"><h4>🗺️ Картография</h4><p>Часто выделяется как отдельная дисциплина.</p></div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <span class="tag">Методы</span>
+    <h2>Как работают географы</h2>
+    <div class="quote">«От карты всякое географическое исследование исходит и к карте приходит, с карты начинается и картой заканчивается». — Н. Н. Баранский</div>
+    <div class="grid2" style="margin-top:8px;">
+      <div class="card"><h4>🧠 Универсальные методы</h4>
+        <ul><li>логика и математика;</li><li>наблюдение и измерение;</li><li>сравнение и анализ.</li></ul></div>
+      <div class="card"><h4>🛰️ Специальные методы</h4>
+        <ul><li><b>картографический</b> — основа исследований;</li><li>моделирование;</li><li>геоинформационные (ГИС);</li><li>дистанционное зондирование (спутники).</li></ul></div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <span class="tag">🃏 Интерактив · флип-карточки</span>
+    <h2>Науки географии</h2>
+    <p>Нажмите на карточку, чтобы перевернуть её и узнать определение.</p>
+    <div class="flip-grid">
+      <div class="flip"><div class="flip-inner">
+        <div class="flip-front"><div class="ico">🌡️</div><div class="name">Климатология</div></div>
+        <div class="flip-back">Наука о климате, его типах и закономерностях распределения.</div></div></div>
+      <div class="flip"><div class="flip-inner">
+        <div class="flip-front"><div class="ico">🏔️</div><div class="name">Геоморфология</div></div>
+        <div class="flip-back">Наука о рельефе Земли и процессах его образования.</div></div></div>
+      <div class="flip"><div class="flip-inner">
+        <div class="flip-front"><div class="ico">🌊</div><div class="name">Океанология</div></div>
+        <div class="flip-back">Наука о Мировом океане: его водах, течениях и жизни.</div></div></div>
+      <div class="flip"><div class="flip-inner">
+        <div class="flip-front"><div class="ico">🧊</div><div class="name">Гляциология</div></div>
+        <div class="flip-back">Наука о ледниках, снежном покрове и вечной мерзлоте.</div></div></div>
+      <div class="flip"><div class="flip-inner">
+        <div class="flip-front"><div class="ico">🌱</div><div class="name">Биогеография</div></div>
+        <div class="flip-back">Наука о распространении живых организмов по Земле.</div></div></div>
+      <div class="flip"><div class="flip-inner">
+        <div class="flip-front"><div class="ico">🏙️</div><div class="name">Геоурбанистика</div></div>
+        <div class="flip-back">Наука о городах, их росте и пространственной организации.</div></div></div>
+      <div class="flip"><div class="flip-inner">
+        <div class="flip-front"><div class="ico">💰</div><div class="name">Экономическая</div></div>
+        <div class="flip-back">Наука о размещении хозяйства и экономических ресурсов.</div></div></div>
+      <div class="flip"><div class="flip-inner">
+        <div class="flip-front"><div class="ico">🛰️</div><div class="name">Геоинформатика</div></div>
+        <div class="flip-back">Наука о компьютерном анализе пространственных данных (ГИС).</div></div></div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <span class="tag">Человек и среда</span>
+    <h2>Человек изменяет Землю</h2>
+    <p>Человек влияет на изменение ландшафтов гораздо сильнее, чем другие организмы.</p>
+    <div class="grid2" style="margin-top:10px;">
+      <div class="card"><h4>🪓 Что делает человек</h4>
+        <ul><li>вырубает леса;</li><li>осушает болота;</li><li>орошает пустыни;</li><li>регулирует реки.</li></ul></div>
+      <div class="card"><h4>🌍 Новые задачи географии</h4>
+        <ul><li>прогнозирование глобальных процессов;</li><li>рекомендации по охране окружающей среды;</li><li>особая роль — у <b>экологии</b> на стыке наук.</li></ul></div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <span class="tag">История · часть 1</span>
+    <h2>От древности до Античности</h2>
+    <div class="timeline">
+      <div class="tl-item"><div class="tl-year">II тыс. до н. э.</div><div class="tl-text">Экспедиции Древнего Египта в центр Африки, по Средиземному и Красному морям.</div></div>
+      <div class="tl-item"><div class="tl-year">III–II тыс. до н. э.</div><div class="tl-text">Хараппская цивилизация открыла муссоны; знания в «Ведах» и «Махабхарате».</div></div>
+      <div class="tl-item"><div class="tl-year">IX–VIII вв. до н. э.</div><div class="tl-text">В Древнем Китае составляли карты участков для строительства крепостей.</div></div>
+      <div class="tl-item"><div class="tl-year">III в. до н. э.</div><div class="tl-text">Компас, прибор для измерения расстояний; «Региональный атлас» Китая.</div></div>
+      <div class="tl-item"><div class="tl-year">Античность</div><div class="tl-text">Эратосфен ввёл термин «география»; Птолемей обобщил опыт в «Географии».</div></div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <span class="tag">История · часть 2</span>
+    <h2>Средневековье и Великие открытия</h2>
+    <div class="grid2">
+      <div class="card"><h4>🏰 Средневековье</h4>
+        <ul><li>центр науки смещается на Восток;</li><li>Ибн Сина, Бируни, Идриси, Ибн Баттута;</li><li>норманны и новгородцы осваивают север;</li><li>Марко Поло открывает Восточную Азию;</li><li>Афанасий Никитин достигает Индии.</li></ul></div>
+      <div class="card"><h4>⛵ XV–XVII вв.</h4>
+        <ul><li>европейцы открывают новые земли и маршруты;</li><li>география делится на общую и частную;</li><li>карта Меркатора — реальные очертания материков;</li><li>в России — «Большой чертёж» (1627).</li></ul></div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <span class="tag">История · часть 3</span>
+    <h2>Научная география XIX–XX веков</h2>
+    <div class="grid2">
+      <div class="card"><h4>📚 Теоретические основы</h4>
+        <ul><li>Александр Гумбольдт и Карл Риттер заложили основы академической географии;</li><li>география объясняет факты, а не только описывает;</li><li>создаются научные географические общества.</li></ul></div>
+      <div class="card"><h4>🇷🇺 Российские исследователи</h4>
+        <ul><li>Ф. П. Литке, П. П. Семёнов-Тян-Шанский;</li><li>Н. М. Пржевальский, П. А. Кропоткин;</li><li>Н. Н. Миклухо-Маклай, А. И. Воейков, В. В. Докучаев;</li><li>1884 — первая кафедра географии в МГУ.</li></ul></div>
+    </div>
+    <p class="muted" style="margin-top:14px;">В XX веке началось комплексное исследование Арктики и Антарктики.</p>
+  </section>
+
+  <section class="slide">
+    <span class="tag">🧩 Интерактив · сортировка</span>
+    <h2>Разложи науки по группам</h2>
+    <p>Перетащите карточку в нужную корзину.</p>
+    <div class="sort-area">
+      <div class="sort-bank" id="sortBank">
+        <h4>Науки (перетащите)</h4>
+        <div class="sort-item" draggable="true" data-group="phys">Климатология</div>
+        <div class="sort-item" draggable="true" data-group="socio">Экономическая география</div>
+        <div class="sort-item" draggable="true" data-group="phys">Геоморфология</div>
+        <div class="sort-item" draggable="true" data-group="socio">Политическая география</div>
+        <div class="sort-item" draggable="true" data-group="phys">Океанология</div>
+        <div class="sort-item" draggable="true" data-group="socio">Геоурбанистика</div>
+      </div>
+      <div class="sort-target">
+        <div class="sort-bin" data-accept="phys"><h5>🌋 Физико-географические</h5></div>
+        <div class="sort-bin" data-accept="socio"><h5>👥 Общественно-географические</h5></div>
+      </div>
+    </div>
+    <p class="muted" id="sortResult" style="margin-top:10px; font-weight:700;"></p>
+  </section>
+
+  <section class="slide">
+    <span class="tag">Культура и мышление</span>
+    <h2>Географическая картина мира</h2>
+    <p>По В. П. Максаковскому, <b>географическая культура</b> включает четыре компонента:</p>
+    <div class="grid2" style="margin-top:10px;">
+      <div class="card"><h4>1. Географическая картина мира</h4><p>Целостное представление о Земле и её процессах.</p></div>
+      <div class="card"><h4>2. Географическое мышление</h4><p>Умение видеть пространственные связи и закономерности.</p></div>
+      <div class="card"><h4>3. Методы географии</h4><p>Карты, моделирование, ГИС, наблюдения.</p></div>
+      <div class="card"><h4>4. Язык географии</h4><p>Карты, схемы, термины, координаты.</p></div>
+    </div>
+    <p class="muted" style="margin-top:14px;">Между массовой и научной географической культурой существует разрыв: общество чаще сталкивается с описательной географией.</p>
+  </section>
+
+  <section class="slide">
+    <span class="tag">🏆 Проверь себя</span>
+    <div class="score-box">Очки: <span id="score">0</span> / 4</div>
+    <h2>Мини-квиз</h2>
+    <div class="quiz" data-quiz>
+      <div class="q">1. Кто впервые ввёл термин «география»?</div>
+      <button data-correct="false">Клавдий Птолемей</button>
+      <button data-correct="true">Эратосфен Киренский</button>
+      <button data-correct="false">Александр Гумбольдт</button>
+      <div class="feedback"></div>
+    </div>
+    <div class="quiz" data-quiz>
+      <div class="q">2. Какой метод географы считают основным?</div>
+      <button data-correct="false">Моделирование</button>
+      <button data-correct="false">Дистанционное зондирование</button>
+      <button data-correct="true">Картографический</button>
+      <div class="feedback"></div>
+    </div>
+    <div class="quiz" data-quiz>
+      <div class="q">3. Что относится к общественно-географическим наукам?</div>
+      <button data-correct="true">Экономическая география</button>
+      <button data-correct="false">Гляциология</button>
+      <button data-correct="false">Геоморфология</button>
+      <div class="feedback"></div>
+    </div>
+    <div class="quiz" data-quiz>
+      <div class="q">4. Кто заложил основы современной академической географии?</div>
+      <button data-correct="false">Марко Поло и Афанасий Никитин</button>
+      <button data-correct="true">Александр Гумбольдт и Карл Риттер</button>
+      <button data-correct="false">Эратосфен и Птолемей</button>
+      <div class="feedback"></div>
+    </div>
+  </section>
+
+</div>
+
+<div class="progress" id="progress"></div>
+<div class="counter" id="counter">1 / 13</div>
+<div class="hint">← → для навигации</div>
+<div class="nav">
+  <button id="prev" aria-label="Назад">‹</button>
+  <button id="next" aria-label="Вперёд">›</button>
+</div>
+
+<script>
+(function(){
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var idx = 0;
+  var counter = document.getElementById('counter');
+  var progress = document.getElementById('progress');
+
+  function show(n){
+    idx = Math.max(0, Math.min(slides.length-1, n));
+    slides.forEach(function(s,i){ s.classList.toggle('active', i===idx); });
+    counter.textContent = (idx+1) + ' / ' + slides.length;
+    progress.style.width = ((idx+1)/slides.length*100) + '%';
+    slides[idx].scrollTop = 0;
+  }
+
+  document.getElementById('next').addEventListener('click', function(){ show(idx+1); });
+  document.getElementById('prev').addEventListener('click', function(){ show(idx-1); });
+
+  document.addEventListener('keydown', function(e){
+    if(e.key==='ArrowRight'||e.key==='PageDown'||e.key===' '){ e.preventDefault(); show(idx+1); }
+    if(e.key==='ArrowLeft'||e.key==='PageUp'){ e.preventDefault(); show(idx-1); }
+    if(e.key==='Home'){ show(0); }
+    if(e.key==='End'){ show(slides.length-1); }
+  });
+
+  var sx=0, sy=0;
+  document.addEventListener('touchstart', function(e){ sx=e.touches[0].clientX; sy=e.touches[0].clientY; }, {passive:true});
+  document.addEventListener('touchend', function(e){
+    var dx = e.changedTouches[0].clientX - sx;
+    var dy = e.changedTouches[0].clientY - sy;
+    if(Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)){
+      if(dx < 0) show(idx+1); else show(idx-1);
+    }
+  }, {passive:true});
+
+  /* === КАРТА === */
+  var map = document.getElementById('worldMap');
+  var tooltip = document.getElementById('mapTooltip');
+  if(map && tooltip){
+    map.querySelectorAll('.map-pin').forEach(function(pin){
+      pin.addEventListener('click', function(e){
+        e.stopPropagation();
+        var r = map.getBoundingClientRect();
+        tooltip.innerHTML = '<strong>' + pin.dataset.title + '</strong>' + pin.dataset.text;
+        tooltip.classList.add('show');
+        var x = e.clientX - r.left;
+        var y = e.clientY - r.top;
+        var tw = 240, th = 110;
+        tooltip.style.left = Math.min(Math.max(8, x - tw/2), r.width - tw - 8) + 'px';
+        tooltip.style.top  = Math.max(8, y - th - 20) + 'px';
+      });
+    });
+    map.addEventListener('click', function(){ tooltip.classList.remove('show'); });
+  }
+
+  /* === ФЛИП === */
+  document.querySelectorAll('.flip').forEach(function(f){
+    f.addEventListener('click', function(){ f.classList.toggle('flipped'); });
+  });
+
+  /* === СОРТИРОВКА === */
+  var dragEl = null;
+  document.querySelectorAll('.sort-item').forEach(function(item){
+    item.addEventListener('dragstart', function(e){ dragEl = item; item.classList.add('dragging'); e.dataTransfer.effectAllowed='move'; });
+    item.addEventListener('dragend', function(){ item.classList.remove('dragging'); dragEl=null; checkSort(); });
+  });
+  document.querySelectorAll('.sort-bin').forEach(function(bin){
+    bin.addEventListener('dragover', function(e){ e.preventDefault(); bin.classList.add('over'); });
+    bin.addEventListener('dragleave', function(){ bin.classList.remove('over'); });
+    bin.addEventListener('drop', function(e){
+      e.preventDefault(); bin.classList.remove('over');
+      if(dragEl){ bin.appendChild(dragEl); checkSort(); }
+    });
+  });
+  var bank = document.getElementById('sortBank');
+  if(bank){
+    bank.addEventListener('dragover', function(e){ e.preventDefault(); });
+    bank.addEventListener('drop', function(e){
+      e.preventDefault();
+      if(dragEl){ bank.appendChild(dragEl); checkSort(); }
+    });
+  }
+  function checkSort(){
+    var res = document.getElementById('sortResult');
+    var bins = document.querySelectorAll('.sort-bin');
+    var total = 0, ok = 0;
+    bins.forEach(function(bin){
+      bin.querySelectorAll('.sort-item').forEach(function(it){
+        total++;
+        if(it.dataset.group === bin.dataset.accept) ok++;
+      });
+    });
+    if(total === 0){ res.textContent = ''; return; }
+    if(total < 6){ res.textContent = 'Осталось разложить: ' + (6-total) + ' / 6'; res.style.color = '#33566e'; }
+    else if(ok === 6){ res.textContent = '✅ Отлично! Все науки разложены верно.'; res.style.color = '#2ecc71'; }
+    else { res.textContent = 'Часть карточек не на месте (' + ok + ' / 6). Перетащите их в нужную корзину.'; res.style.color = '#c47a1a'; }
+  }
+
+  /* === КВИЗ === */
+  var score = 0;
+  var scoreEl = document.getElementById('score');
+  document.querySelectorAll('[data-quiz]').forEach(function(quiz){
+    var buttons = Array.prototype.slice.call(quiz.querySelectorAll('button'));
+    var feedback = quiz.querySelector('.feedback');
+    buttons.forEach(function(btn){
+      btn.addEventListener('click', function(){
+        if(quiz.dataset.done) return;
+        var isOk = btn.dataset.correct === 'true';
+        btn.classList.add(isOk ? 'correct' : 'wrong');
+        if(isOk){
+          quiz.dataset.done = '1';
+          feedback.textContent = '✅ Верно!';
+          feedback.style.color = '#2ecc71';
+          score++;
+          if(scoreEl) scoreEl.textContent = score;
+        } else {
+          feedback.textContent = '❌ Попробуйте ещё раз.';
+          feedback.style.color = '#c47a1a';
+          setTimeout(function(){ btn.classList.remove('wrong'); }, 700);
+        }
+      });
+    });
+  });
+
+  show(0);
+})();
+</script>
+</body>
+</html>
